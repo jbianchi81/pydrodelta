@@ -112,6 +112,7 @@ class NodeSerieProno(NodeSerie):
         warmup : Optional[int] = None,
         tail : Optional[int] = None,
         sim_range : Optional[int] = None,
+        only_error_band : Optional[bool] = None,
         **kwargs):
         super().__init__(**kwargs)        
         self.cal_id : int = cal_id
@@ -142,6 +143,8 @@ class NodeSerieProno(NodeSerie):
         self.warmup = warmup
         self.tail = tail
         self.sim_range = sim_range
+        self.only_error_band : bool = only_error_band if only_error_band is not None else False
+        """Don't overwrite main series with adjusted, only add error band"""
 
     def __repr__(self) -> str:
         lines = [

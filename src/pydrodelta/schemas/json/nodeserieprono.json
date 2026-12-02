@@ -51,6 +51,10 @@
           2.5
         ]
       ]
+    },
+    "only_error_band": {
+      "type": "boolean",
+      "description": "Don't overwrite main series with adjusted, only add error band"
     }
   },
   "required": [
