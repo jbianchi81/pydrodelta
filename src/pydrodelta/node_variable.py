@@ -688,7 +688,8 @@ class NodeVariable:
         tail : Optional[int] = None,
         sim_range : Optional[Tuple[float,float]] = None,
         method : Literal["lfit","arima"] = "lfit",
-        use_filled_truth : Optional[bool] = None
+        use_filled_truth : Optional[bool] = None,
+        only_error_band : Optional[bool] = False
         ) -> None:
         """For each serie in series_prono where adjust is True, perform adjustment against observed data (series[0].data). series_prono[x].data are updated with the results of the adjustment
         
@@ -710,14 +711,18 @@ class NodeVariable:
         
         use_filled_truth : bool = None
             When adjusting series_prono, use filled series as truth (instead of first series)
+
+        only_error_band : bool = False
+            Don't write adjusted series over prono series, only add error band
         """
         use_filled_truth = use_filled_truth if use_filled_truth is not None else self.use_filled_truth
         if not self.series_prono or not len(self.series_prono) or self.series is None or len(self.series) == 0 or self.series[0].data is None:
             return
+        
         truth_data = self.data if use_filled_truth else self.series[0].data
         if truth_data is None:
             raise Exception("truth data not set")
-        for serie_prono in [x for x in self.series_prono if x.adjust]:
+        for serie_prono in [x for x in self.series_prono if x.adjust or x.only_error_band]:
             sim_data = serie_prono.data[serie_prono.data["tag"]=="prono"]
             # serie_prono.original_data = sim_data.copy(deep=True)
             try:
@@ -736,10 +741,14 @@ class NodeVariable:
                 logging.warning("No observations found to estimate coefficients at topology[%i][%i].series_prono %i. Skipping adjust. %s" % (self._node.id if self._node is not None else "unknown", self.id, serie_prono.series_id, str(e)))
                 continue
             # self.series[self.adjust_from["sim"]].data["valor"] = adj_serie
-            serie_prono.data.loc[:,"valor"] = adj_serie
-            serie_prono.data.loc[:,"tag"] = tags
+            if not only_error_band and not serie_prono.only_error_band:
+                serie_prono.data.loc[:,"valor"] = adj_serie
+                serie_prono.data.loc[:,"tag"] = tags
             serie_prono.adjust_results = model
-            if error_band:
+            if only_error_band or serie_prono.only_error_band:
+                serie_prono.data.loc[:,"error_band_01"] = sim_data.loc[:,"valor"] + serie_prono.adjust_results["quant_Err"][0.001]
+                serie_prono.data.loc[:,"error_band_99"] = sim_data.loc[:,"valor"] + serie_prono.adjust_results["quant_Err"][0.999]     
+            elif error_band:
                 serie_prono.data.loc[:,"error_band_01"] = adj_serie + serie_prono.adjust_results["quant_Err"][0.001]
                 serie_prono.data.loc[:,"error_band_99"] = adj_serie + serie_prono.adjust_results["quant_Err"][0.999]     
     
