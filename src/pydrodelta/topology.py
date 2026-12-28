@@ -380,7 +380,28 @@ class Topology(Base):
         self.save_post_data = self.resolve_path(save_post_data)
         self.prono_ignore_warmup = prono_ignore_warmup
         self.output_graph = self.resolve_path(output_graph)
-    
+
+        self.check_no_duplicate_output_series_id()
+
+    def check_no_duplicate_output_series_id(self):
+        """Check that no two variables have the same output_series_id or series_sim id."""
+        output_series_ids = set()
+        series_sim_ids = set()
+        for node in self.nodes:
+            for key, var in node.variables.items():
+                if var.series_output is not None:
+                    for output in var.series_output:
+                        if output.series_id is not None:
+                            if output.series_id in output_series_ids:
+                                raise ValueError(f"Duplicate output_series_id found: {output.series_id}")
+                            output_series_ids.add(output.series_id)
+                if var.series_sim is not None:
+                    for sim in var.series_sim:
+                        if sim.series_id is not None:
+                            if sim.series_id in series_sim_ids:
+                                raise ValueError(f"Duplicate series_sim_id found: {sim.series_id}")
+                            series_sim_ids.add(sim.series_id)
+
     def __repr__(self):
         # nodes_str = ",\n    ".join(["%i: Node(id: %i, name: %s)" % (self.nodes.index(n), n.id, n.name) for n in self.nodes])
         nodes_str = ",\n    ".join(["%i:\n%s" % (n.id, indent(repr(n),"      ")) for n in self.nodes])

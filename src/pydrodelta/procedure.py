@@ -1491,6 +1491,8 @@ class Procedure(Base):
                     return_df = True,
                     drop_warmup = drop_warmup)
                 self.linear_model = lm_stats
+                # if keep_raw:
+                o["raw"] = o["valor"]
                 columns_drop = [ c for c in ["valor","valor_sim", "valor_obs"] if c in adjusted.columns ]
                 adjusted = adjusted.drop(columns=columns_drop)
                 if "adj" not in adjusted:
